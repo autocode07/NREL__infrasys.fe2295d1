@@ -146,40 +146,6 @@ class TimeSeriesMetadataStore:
             con.backup(self._con)
         logger.info("Restored the time series metadata to memory")
 
-    def get_time_series_counts(self) -> "TimeSeriesCounts":
-        """Return summary counts of components and time series."""
-        query = f"""
-            SELECT
-                component_type
-                ,time_series_type
-                ,initial_time
-                ,resolution
-                ,count(*) AS count
-            FROM {self.TABLE_NAME}
-            GROUP BY
-                component_type
-                ,time_series_type
-                ,initial_time
-                ,resolution
-            ORDER BY
-                component_type
-                ,time_series_type
-                ,initial_time
-                ,resolution
-        """
-        cur = self._con.cursor()
-        rows = self._execute(cur, query).fetchall()
-        time_series_type_count = {(x[0], x[1], x[2], x[3]): x[4] for x in rows}
-
-        time_series_count = self._execute(
-            cur, f"SELECT COUNT(DISTINCT time_series_uuid) from {self.TABLE_NAME}"
-        ).fetchall()[0][0]
-
-        return TimeSeriesCounts(
-            time_series_count=time_series_count,
-            time_series_type_count=time_series_type_count,
-        )
-
     def get_metadata(
         self,
         component: Component,
@@ -355,51 +321,6 @@ class TimeSeriesMetadataStore:
         rows = self._execute(cur, query).fetchall()
         return rows
 
-    def remove(
-        self,
-        *components: Component,
-        variable_name: str | None = None,
-        time_series_type: Optional[str] = None,
-        **user_attributes,
-    ) -> list[UUID]:
-        """Remove all matching rows and return the time series UUIDs."""
-        cur = self._con.cursor()
-        if not self._supports_sqlite_json:
-            ts_uuids = set()
-            ids = []
-            for id_, metadata in self._list_metadata_no_sql_json(
-                *components,
-                variable_name=variable_name,
-                time_series_type=time_series_type,
-                **user_attributes,
-            ):
-                ts_uuids.add(metadata.time_series_uuid)
-                ids.append(id_)
-            id_str = ",".join([str(x) for x in ids])
-            query = f"DELETE FROM {self.TABLE_NAME} WHERE id IN ({id_str})"
-            self._execute(cur, query)
-            count_deleted = self._execute(cur, "SELECT changes()").fetchall()[0][0]
-            if count_deleted != len(ids):
-                raise Exception(
-                    f"Bug: Unexpected length mismatch {len(ts_uuids)=} {count_deleted=}"
-                )
-            self._con.commit()
-            return list(ts_uuids)
-
-        where_clause = self._make_where_clause(
-            components, variable_name, time_series_type, **user_attributes
-        )
-        query = f"SELECT time_series_uuid FROM {self.TABLE_NAME} WHERE {where_clause}"
-        uuids = [UUID(x[0]) for x in self._execute(cur, query).fetchall()]
-
-        query = f"DELETE FROM {self.TABLE_NAME} WHERE ({where_clause})"
-        self._execute(cur, query)
-        self._con.commit()
-        count_deleted = self._execute(cur, "SELECT changes()").fetchall()[0][0]
-        if len(uuids) != count_deleted:
-            raise Exception(f"Bug: Unexpected length mismatch: {len(uuids)=} {count_deleted=}")
-        return uuids
-
     def sql(self, query: str) -> list[tuple]:
         """Run a SQL query on the time series metadata table."""
         cur = self._con.cursor()
@@ -472,36 +393,6 @@ class TimeSeriesMetadataStore:
             return None
 
         return rows
-
-    def _try_get_time_series_metadata_by_full_params(
-        self,
-        component: Component,
-        variable_name: str,
-        time_series_type: str,
-        **user_attributes: str,
-    ) -> TimeSeriesMetadata | None:
-        """Attempt to get the metadata by using all parameters.
-
-        This will return the metadata if the user passes all user attributes that exist in the
-        time series metadata. This is highly advantageous in cases where one component has a large
-        number of time series and each metadata has user attributes. Otherwise, SQLite has to
-        parse the JSON values.
-        """
-        rows = self._try_time_series_metadata_by_full_params(
-            component,
-            variable_name,
-            time_series_type,
-            "metadata",
-            **user_attributes,
-        )
-        if rows is None:
-            return rows
-
-        if len(rows) > 1:
-            msg = f"Found more than one metadata matching inputs: {len(rows)}"
-            raise ISOperationNotAllowed(msg)
-
-        return _deserialize_time_series_metadata(rows[0][0])
 
     def _try_has_time_series_metadata_by_full_params(
         self,
