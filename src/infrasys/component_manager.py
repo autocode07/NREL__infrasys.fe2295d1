@@ -125,30 +125,6 @@ class ComponentManager:
         for component_type in component_types:
             yield from self._iter(component_type, filter_func)
 
-    def _iter(
-        self, component_type: Type[Component], filter_func: Callable | None
-    ) -> Iterable[Any]:
-        subclasses = component_type.__subclasses__()
-        if subclasses:
-            for subclass in subclasses:
-                # Recurse.
-                yield from self._iter(subclass, filter_func)
-
-        if component_type in self._components:
-            if filter_func is None:
-                yield from itertools.chain(*self._components[component_type].values())
-            else:
-                for component in itertools.chain(*self._components[component_type].values()):
-                    if filter_func(component):
-                        yield component
-
-    def list_by_name(self, component_type: Type[Component], name: str) -> list[Any]:
-        """Return all components that match component_type and name.
-
-        The component_type can be an abstract type.
-        """
-        return list(self.iter(component_type, filter_func=lambda x: x.name == name))
-
     def get_by_uuid(self, uuid: UUID) -> Any:
         """Return the component with the input UUID.
 
@@ -270,29 +246,6 @@ class ComponentManager:
             update_func(component)
         return
 
-    def _add(self, component: Component, deserialization_in_progress: bool) -> None:
-        self.raise_if_attached(component)
-        if not deserialization_in_progress:
-            # TODO: Do we want any checks during deserialization? User could change the JSON.
-            # We could prevent the user from changing the JSON with a checksum.
-            self._check_component_addition(component)
-            component.check_component_addition()
-        if component.uuid in self._components_by_uuid:
-            msg = f"{component.label} with UUID={component.uuid} is already stored"
-            raise ISAlreadyAttached(msg)
-
-        cls = type(component)
-        if cls not in self._components:
-            self._components[cls] = {}
-
-        name = component.name or component.label
-        if name not in self._components[cls]:
-            self._components[cls][name] = []
-
-        self._components[cls][name].append(component)
-        self._components_by_uuid[component.uuid] = component
-        logger.debug("Added {} to the system", component.label)
-
     def _check_component_addition(self, component: Component) -> None:
         """Check all the fields of a component against the setting
         auto_add_composed_components. Recursive."""
@@ -323,12 +276,6 @@ class ComponentManager:
                 f"its composed component {component.label} is not already attached."
             )
             raise ISOperationNotAllowed(msg)
-
-    def raise_if_attached(self, component: Component):
-        """Raise an exception if this component is attached to a system."""
-        if component.uuid in self._components_by_uuid:
-            msg = f"{component.label} is already attached to the system"
-            raise ISAlreadyAttached(msg)
 
     def raise_if_not_attached(self, component: Component):
         """Raise an exception if this component is not attached to a system.
