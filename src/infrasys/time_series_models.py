@@ -126,7 +126,6 @@ class SingleTimeSeries(TimeSeriesData):
         - Length of the sequence is inferred from the data.
         """
         if normalization is not None:
-            npa = data if isinstance(data, np.ndarray) else np.array(data)
             data = normalization.normalize_array(npa)
 
         return SingleTimeSeries(
