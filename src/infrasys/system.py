@@ -1098,7 +1098,6 @@ class System:
     def _deserialize_composed_list(
         self, components: list[dict[str, Any]], cached_types: CachedTypeHelper
     ) -> list[Any] | None:
-        deserialized_components = []
         for component in components:
             metadata = SerializedTypeMetadata(**component[TYPE_METADATA])
             assert isinstance(metadata.fields, SerializedComponentReference)
@@ -1108,6 +1107,7 @@ class System:
             else:
                 return None
         return deserialized_components
+        deserialized_components = []
 
     @staticmethod
     def _make_time_series_directory(filename: Path) -> Path:
