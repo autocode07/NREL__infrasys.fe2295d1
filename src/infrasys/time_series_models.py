@@ -255,6 +255,10 @@ class SingleTimeSeriesMetadataBase(TimeSeriesMetadata, abc.ABC):
     length: int
     type: Literal["SingleTimeSeries", "SingleTimeSeriesScalingFactor"]
 
+    @staticmethod
+    def get_time_series_data_type() -> Type:
+        return SingleTimeSeries
+
     @classmethod
     def from_data(cls, time_series: SingleTimeSeries, **user_attributes) -> Any:
         """Construct a SingleTimeSeriesMetadata from a SingleTimeSeries."""
@@ -311,10 +315,6 @@ class SingleTimeSeriesMetadataBase(TimeSeriesMetadata, abc.ABC):
             raise ISConflictingArguments(msg)
 
         return (index, length)
-
-    @staticmethod
-    def get_time_series_data_type() -> Type:
-        return SingleTimeSeries
 
 
 class SingleTimeSeriesMetadata(SingleTimeSeriesMetadataBase):
