@@ -671,12 +671,8 @@ class System:
         """
         return self._time_series_mgr.add(time_series, *components, **user_attributes)
 
-    def copy_time_series(
-        self,
-        dst: Component,
-        src: Component,
-        name_mapping: dict[str, str] | None = None,
-    ) -> None:
+    def copy_time_series(self, dst: Component, src: Component, name_mapping: (
+        dict[str, str] | None)=None) ->None:
         """Copy all time series from src to dst.
 
         Parameters
@@ -701,7 +697,8 @@ class System:
         >>> gen2 = system.get_component(Generator, "gen2")
         >>> system.copy_time_series(gen1, gen2)
         """
-        return self._time_series_mgr.copy(dst, src, name_mapping=name_mapping)
+        """TODO: Implement this function"""
+        pass
 
     def get_time_series(
         self,

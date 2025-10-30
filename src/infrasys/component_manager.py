@@ -73,9 +73,10 @@ class ComponentManager:
         assert components
         return components[0]
 
-    def get_num_components(self) -> int:
+    def get_num_components(self) ->int:
         """Return the number of stored components."""
-        return len(self._components_by_uuid)
+        """TODO: Implement this function"""
+        pass
 
     def get_num_components_by_type(self) -> dict[Type, int]:
         """Return the number of stored components by type."""

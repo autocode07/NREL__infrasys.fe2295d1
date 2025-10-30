@@ -329,11 +329,12 @@ class SingleTimeSeriesMetadata(SingleTimeSeriesMetadataBase):
 
 class SingleTimeSeriesScalingFactorMetadata(SingleTimeSeriesMetadataBase):
     """Defines the metadata for a SingleTimeSeriesScalingFactor."""
-
-    type: Literal["SingleTimeSeriesScalingFactor"] = "SingleTimeSeriesScalingFactor"
+    type: Literal['SingleTimeSeriesScalingFactor'
+        ] = 'SingleTimeSeriesScalingFactor'
 
     @staticmethod
-    def get_time_series_type_str() -> str:
+    def get_time_series_type_str() ->str:
+        """Return the time series type as a string."""
         return "SingleTimeSeriesScalingFactor"
 
 
