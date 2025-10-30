@@ -995,15 +995,6 @@ class System:
     ) -> dict[Type, list[dict[str, Any]]]:
         deserialized_types = set()
         skipped_types: dict[Type, list[dict[str, Any]]] = defaultdict(list)
-        for component_dict in components:
-            component = self._try_deserialize_component(component_dict, cached_types)
-            if component is None:
-                metadata = SerializedTypeMetadata(**component_dict[TYPE_METADATA])
-                assert isinstance(metadata.fields, SerializedBaseType)
-                component_type = cached_types.get_type(metadata.fields)
-                skipped_types[component_type].append(component_dict)
-            else:
-                deserialized_types.add(type(component))
 
         cached_types.add_deserialized_types(deserialized_types)
         return skipped_types
