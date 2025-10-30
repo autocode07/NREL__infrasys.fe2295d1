@@ -249,7 +249,7 @@ class TimeSeriesMetadata(InfraSysBaseModel, abc.ABC):
         """Return the time series type as a string."""
 
 
-class SingleTimeSeriesMetadataBase(TimeSeriesMetadata, abc.ABC):
+class SingleTimeSeriesMetadataBase(abc.ABC):
     """Base class for SingleTimeSeries metadata."""
 
     length: int
