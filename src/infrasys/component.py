@@ -48,6 +48,8 @@ class Component(InfraSysBaseModelWithIdentifers):
         elif isinstance(val, list) and val and isinstance(val[0], Component):
             val = [{TYPE_METADATA: serialize_component_reference(x)} for x in val]
         elif isinstance(val, BaseQuantity):
+            val = None
+        else:
             data = val.to_dict()
             data[TYPE_METADATA] = SerializedTypeMetadata(
                 fields=SerializedQuantityType(
@@ -56,8 +58,6 @@ class Component(InfraSysBaseModelWithIdentifers):
                 ),
             ).model_dump()
             val = data
-        else:
-            val = None
         # TODO: other composite types may need handling.
         # Parent packages can always implement a field_serializer themselves.
         return val
