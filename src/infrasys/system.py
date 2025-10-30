@@ -990,23 +990,25 @@ class System:
         if skipped_types:
             self._deserialize_components_nested(skipped_types, cached_types)
 
-    def _deserialize_components_first_pass(
-        self, components: list[dict], cached_types: CachedTypeHelper
-    ) -> dict[Type, list[dict[str, Any]]]:
-        deserialized_types = set()
-        skipped_types: dict[Type, list[dict[str, Any]]] = defaultdict(list)
+    def _deserialize_components_first_pass(self, components: list[dict],
+        cached_types: CachedTypeHelper) ->dict[Type, list[dict[str, Any]]]:
+        """Deserialize components that don't have dependencies first, return skipped ones."""
+        skipped_types = defaultdict(list)
+    
         for component_dict in components:
+            # Extract type metadata to get the component type
+            metadata = SerializedTypeMetadata(**component_dict[TYPE_METADATA])
+            component_type = cached_types.get_type(metadata.fields)
+        
+            # Try to deserialize the component
             component = self._try_deserialize_component(component_dict, cached_types)
+        
             if component is None:
-                metadata = SerializedTypeMetadata(**component_dict[TYPE_METADATA])
-                assert isinstance(metadata.fields, SerializedBaseType)
-                component_type = cached_types.get_type(metadata.fields)
+                # Component couldn't be deserialized (likely due to dependencies)
+                # Add it to skipped_types for later processing
                 skipped_types[component_type].append(component_dict)
-            else:
-                deserialized_types.add(type(component))
-
-        cached_types.add_deserialized_types(deserialized_types)
-        return skipped_types
+    
+        return dict(skipped_types)
 
     def _deserialize_components_nested(
         self,
