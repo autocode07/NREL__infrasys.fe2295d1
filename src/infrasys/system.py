@@ -155,9 +155,6 @@ class System:
             if "system" in data:
                 raise ISConflictingArguments("data contains the key 'system'")
             data["system"] = system_data
-        with open(filename, "w", encoding="utf-8") as f_out:
-            json.dump(data, f_out, indent=indent)
-            logger.info("Wrote system data to {}", filename)
 
         self._time_series_mgr.serialize(self._make_time_series_directory(filename))
 
