@@ -61,8 +61,6 @@ class ComponentManager:
             label = make_label(component_type.__name__, name)
             msg = f"{label} is not stored"
             raise ISNotStored(msg)
-
-        components = self._components[component_type][name]
         if len(components) > 1:
             msg = (
                 f"There is more than one {component_type} with {name=}. Please use "
