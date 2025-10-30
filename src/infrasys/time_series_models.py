@@ -81,13 +81,7 @@ class SingleTimeSeries(TimeSeriesData):
             raise ValueError(msg)
 
         if isinstance(data, BaseQuantity):
-            if not isinstance(data.magnitude, pa.Array):
-                cls = type(data)
-                return cls(pa.array(data.magnitude), data.units)
             return data
-
-        if not isinstance(data, pa.Array):
-            return pa.array(data)
 
         return data
 
